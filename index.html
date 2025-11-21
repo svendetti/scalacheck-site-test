@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>ScalaCheck – L’app per portalettere smart</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ScalaCheck è l’app per portalettere e operatori postali che legge le etichette, riconosce Scala e Interno e salva tutto in un archivio sicuro.">
+  <style>
+    :root {
+      --yellow: #FFD600;
+      --yellow-soft: #FFE766;
+      --blue: #003399;
+      --blue-dark: #001a66;
+      --bg: #020617;
+      --text: #0f172a;
+      --card-bg: rgba(15,23,42,0.92);
+      --radius-xl: 24px;
+      --radius-2xl: 32px;
+      --shadow-soft: 0 18px 40px rgba(15,23,42,0.45);
+      --shadow-soft-light: 0 16px 32px rgba(0,0,0,0.2);
+      --transition-fast: 0.25s ease-out;
+      --transition-med: 0.4s ease-out;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      scroll-behavior: smooth;
+      background: radial-gradient(circle at top, #020617 0%, #020617 40%, #000 100%);
+      color: #e5e7eb;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    /* ---------- Layout base ---------- */
+
+    .page {
+      min-height: 100vh;
+      position: relative;
+      isolation: isolate;
+    }
+
+    .max-width {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* ---------- Background animato ---------- */
+
+    .blob {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(60px);
+      opacity: 0.5;
+      z-index: -1;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    .blob-1 {
+      width: 420px;
+      height: 420px;
+      background: radial-gradient(circle, var(--yellow) 0%, transparent 70%);
+      top: -60px;
+      left: -100px;
+      animation: float1 22s infinite alternate ease-in-out;
+    }
+
+    .blob-2 {
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
+      bottom: -80px;
+      right: -120px;
+      animation: float2 26s infinite alternate ease-in-out;
+    }
+
+    .blob-3 {
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, var(--blue) 0%, transparent 70%);
+      top: 40%;
+      right: 10%;
+      animation: float3 30s infinite alternate ease-in-out;
+    }
+
+    @keyframes float1 {
+      from { transform: translate3d(0,0,0) scale(1); }
+      to   { transform: translate3d(60px, 40px,0) scale(1.1); }
+    }
+    @keyframes float2 {
+      from { transform: translate3d(0,0,0) scale(1); }
+      to   { transform: translate3d(-40px,-30px,0) scale(1.1); }
+    }
+    @keyframes float3 {
+      from { transform: translate3d(0,0,0) scale(1); }
+      to   { transform: translate3d(20px,-60px,0) scale(1.15); }
+    }
+
+    /* ---------- Navbar ---------- */
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(16px);
+      background: linear-gradient(to bottom, rgba(2,6,23,0.92), rgba(2,6,23,0.75), transparent);
+      border-bottom: 1px solid rgba(148,163,184,0.12);
+    }
+
+    .navbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 100px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .logo-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--yellow), var(--yellow-soft));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+    }
+
+    .logo-mark span {
+      font-weight: 900;
+      color: var(--blue);
+      font-size: 18px;
+    }
+
+    .logo-text-main {
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: 18px;
+      color: #f9fafb;
+    }
+
+    .logo-text-sub {
+      font-size: 11px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .nav-link {
+      color: #e5e7eb;
+      text-decoration: none;
+      opacity: 0.85;
+      transition: opacity var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .nav-link:hover {
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+
+    .nav-cta {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--yellow), var(--yellow-soft));
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 13px;
+      border: none;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft-light);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+    }
+
+    .nav-cta:hover {
+      transform: translateY(-2px) translateZ(0) scale(1.03);
+      filter: brightness(1.05);
+      box-shadow: 0 18px 32px rgba(0,0,0,0.35);
+    }
+
+    /* ---------- Hero ---------- */
+
+    .hero {
+      padding: 72px 0 80px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr);
+      gap: 40px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(37,99,235,0.35), rgba(56,189,248,0.4));
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #e0f2fe;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--yellow);
+    }
+
+    .hero-title {
+      font-size: 42px;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+      color: #f9fafb;
+    }
+
+    .hero-title span.highlight {
+      color: var(--yellow);
+      text-shadow: 0 0 18px rgba(250,204,21,0.35);
+    }
+
+    .hero-subtitle {
+      font-size: 16px;
+      color: #cbd5f5;
+      max-width: 480px;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 30px;
+      font-size: 12px;
+    }
+
+    .badge {
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.4);
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: radial-gradient(circle at top left, rgba(148,163,184,0.25), rgba(15,23,42,0.95));
+    }
+
+    .badge span.icon {
+      font-size: 15px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .btn-primary {
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--yellow), var(--yellow-soft));
+      color: var(--blue);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: 13px;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform var(--transition-med), box-shadow var(--transition-med), filter var(--transition-med);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px) scale(1.04);
+      filter: brightness(1.08);
+      box-shadow: 0 24px 48px rgba(0,0,0,0.55);
+    }
+
+    .btn-primary span.arrow {
+      font-size: 16px;
+      transform-origin: center;
+      transition: transform 0.25s ease-out;
+    }
+
+    .btn-primary:hover span.arrow {
+      transform: translateX(4px);
+    }
+
+    .btn-ghost {
+      padding: 11px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.5);
+      background: radial-gradient(circle at top left, rgba(148,163,184,0.2), rgba(15,23,42,0.96));
+      color: #e5e7eb;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .btn-ghost:hover {
+      background: radial-gradient(circle at top left, rgba(148,163,184,0.32), rgba(15,23,42,0.96));
+      border-color: rgba(248,250,252,0.9);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(15,23,42,0.65);
+    }
+
+    .hero-note {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    /* Phone mockup */
+
+  .hero-phone-wrapper {
+    perspective: 1200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 5;   
+  }
+
+  .phone-tilt {
+    width: 380px;
+    max-width: 100%;
+    transition: transform 0.2s ease-out;
+    transform: rotate3d(1,-1,0,20deg);
+    filter: drop-shadow(0 28px 60px rgba(0,0,0,0.75));
+    will-change: transform;
+    pointer-events: none;
+    animation: phoneFloat 6s ease-in-out infinite alternate;
+  }
+
+  @keyframes phoneFloat {
+    from { transform: rotate3d(1,-1,0,20deg) translateY(6px); }
+    to   { transform: rotate3d(1,-1,0,24deg) translateY(-6px); }
+  }
+
+    /* ---------- Sezioni generiche ---------- */
+
+    section {
+      padding: 40px 0 60px;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .section-eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 11px;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-size: 26px;
+      letter-spacing: -0.02em;
+      color: #e5e7eb;
+      margin-bottom: 10px;
+    }
+
+    .section-subtitle {
+      font-size: 14px;
+      color: #9ca3af;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* ---------- “Come funziona” ---------- */
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 18px;
+    }
+
+    .step-card {
+      border-radius: var(--radius-xl);
+      padding: 18px 18px 20px;
+      background: radial-gradient(circle at top, rgba(15,23,42,0.92), rgba(15,23,42,0.98));
+      border: 1px solid rgba(148,163,184,0.35);
+      box-shadow: 0 18px 30px rgba(15,23,42,0.65);
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition-med), box-shadow var(--transition-med), border-color var(--transition-med);
+    }
+
+    .step-card::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: radial-gradient(circle at top, rgba(250,204,21,0.25), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.4s ease-out;
+    }
+
+    .step-card:hover::before {
+      opacity: 1;
+    }
+
+    .step-card:hover {
+      transform: translateY(-8px) translateZ(0) scale(1.02);
+      border-color: rgba(250,250,250,0.9);
+      box-shadow: 0 28px 56px rgba(0,0,0,0.9);
+    }
+
+    .step-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: rgba(55,65,81,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+
+    .step-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .step-text {
+      font-size: 13px;
+      color: #cbd5f5;
+      margin-bottom: 10px;
+    }
+
+    .step-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #9ca3af;
+    }
+
+    /* ---------- Benefici ---------- */
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .benefits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .benefit-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 14px;
+    }
+
+    .benefit-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(148,163,184,0.3), rgba(15,23,42,0.9));
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .benefit-text-strong {
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .benefit-text-sub {
+      font-size: 13px;
+      color: #9ca3af;
+    }
+
+    .benefit-card-highlight {
+      border-radius: var(--radius-2xl);
+      padding: 18px 18px 20px;
+      background: radial-gradient(circle at top left, rgba(250,204,21,0.07), rgba(15,23,42,0.98));
+      border: 1px solid rgba(148,163,184,0.5);
+      box-shadow: var(--shadow-soft);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.45);
+      color: #cbd5f5;
+      background: rgba(15,23,42,0.85);
+    }
+
+    .chip-primary {
+      border-color: var(--yellow);
+      background: rgba(250,204,21,0.09);
+      color: #fef9c3;
+    }
+
+    /* ---------- Sicurezza & GDPR ---------- */
+
+    .security-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 18px;
+    }
+
+    .security-card {
+      border-radius: var(--radius-xl);
+      padding: 16px 16px 18px;
+      background: radial-gradient(circle at top, rgba(15,23,42,0.96), rgba(2,6,23,1));
+      border: 1px solid rgba(148,163,184,0.4);
+      font-size: 13px;
+      box-shadow: 0 20px 40px rgba(15,23,42,0.8);
+      transition: transform var(--transition-med), box-shadow var(--transition-med), border-color var(--transition-med);
+    }
+
+    .security-card:hover {
+      transform: translateY(-6px);
+      border-color: #e5e7eb;
+      box-shadow: 0 26px 54px rgba(0,0,0,0.85);
+    }
+
+    .security-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e5e7eb;
+    }
+
+    .security-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      background: rgba(15,23,42,0.7);
+      color: #93c5fd;
+      margin-bottom: 4px;
+      border: 1px solid rgba(59,130,246,0.7);
+    }
+
+    /* ---------- Pricing ---------- */
+
+    .pricing-card {
+      max-width: 520px;
+      margin: 0 auto;
+      border-radius: var(--radius-2xl);
+      padding: 22px 22px 24px;
+      background: radial-gradient(circle at top left, rgba(250,204,21,0.2), rgba(15,23,42,0.99));
+      border: 1px solid rgba(250,250,250,0.7);
+      box-shadow: 0 32px 80px rgba(0,0,0,0.9);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pricing-pill {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #1f2937;
+      background: #fefce8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+    }
+
+    .pricing-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .pricing-amount {
+      font-size: 34px;
+      font-weight: 800;
+      color: #fefce8;
+      letter-spacing: -0.04em;
+    }
+
+    .pricing-period {
+      font-size: 13px;
+      color: #e5e7eb;
+    }
+
+    .pricing-sub {
+      font-size: 13px;
+      color: #e5e7eb;
+      margin-bottom: 12px;
+    }
+
+    .pricing-list {
+      font-size: 13px;
+      color: #e5e7eb;
+      display: grid;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .pricing-list-item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .pricing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #bbf7d0;
+      margin-top: 5px;
+    }
+
+    .pricing-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pricing-note {
+      font-size: 11px;
+      color: #e5e7eb;
+    }
+
+    /* ---------- FAQ ---------- */
+
+    .faq-grid {
+      max-width: 740px;
+      margin: 0 auto;
+      display: grid;
+      gap: 10px;
+    }
+
+    .faq-item {
+      border-radius: 18px;
+      border: 1px solid rgba(148,163,184,0.45);
+      background: rgba(15,23,42,0.9);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .faq-item:hover {
+      border-color: rgba(248,250,252,0.9);
+      transform: translateY(-2px);
+      box-shadow: 0 18px 32px rgba(0,0,0,0.85);
+    }
+
+    .faq-question {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      color: #e5e7eb;
+    }
+
+    .faq-icon {
+      font-size: 18px;
+      transition: transform var(--transition-fast);
+    }
+
+    .faq-answer {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-top: 8px;
+      line-height: 1.5;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease-out;
+    }
+
+    .faq-item.open .faq-answer {
+      max-height: 200px;
+    }
+
+    .faq-item.open .faq-icon {
+      transform: rotate(45deg);
+    }
+
+    /* ---------- Footer ---------- */
+
+    footer {
+      border-top: 1px solid rgba(148,163,184,0.4);
+      padding: 18px 0 26px;
+      font-size: 12px;
+      color: #9ca3af;
+      backdrop-filter: blur(10px);
+      background: radial-gradient(circle at top, rgba(15,23,42,0.9), rgba(15,23,42,0.98));
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .footer-link {
+      color: #9ca3af;
+      text-decoration: none;
+      opacity: 0.8;
+      transition: opacity var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .footer-link:hover {
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+
+    /* ---------- Scroll reveal ---------- */
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal.delay-1 { transition-delay: 0.08s; }
+    .reveal.delay-2 { transition-delay: 0.16s; }
+    .reveal.delay-3 { transition-delay: 0.24s; }
+    .reveal.delay-4 { transition-delay: 0.32s; }
+
+    /* ---------- Responsive ---------- */
+
+    @media (max-width: 900px) {
+      .hero-grid {
+        grid-template-columns: minmax(0,1fr);
+      }
+      .hero-phone-wrapper {
+        order: -1;
+        margin-bottom: 10px;
+      }
+      .hero {
+        padding-top: 48px;
+      }
+      .hero-title {
+        font-size: 32px;
+      }
+      .steps-grid {
+        grid-template-columns: minmax(0,1fr);
+      }
+      .benefits-grid {
+        grid-template-columns: minmax(0,1fr);
+      }
+      .security-grid {
+        grid-template-columns: minmax(0,1fr);
+      }
+      .navbar-inner {
+        gap: 12px;
+      }
+      .nav-links {
+        display: none; /* per semplicità, nav compatta su mobile */
+      }
+    }
+
+    @media (max-width: 600px) {
+      .pricing-card {
+        padding: 18px 16px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Background blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="max-width navbar-inner">
+      <a href="#top" class="logo">
+        <img 
+          src="/assets/logo_scalacheck.png"
+          alt="ScalaCheck Logo"
+          style="height: 100px; width: auto; display: block;"
+        />
+      </a>
+      <div class="nav-links">
+        <a href="#come-funziona" class="nav-link">Come funziona</a>
+        <a href="#sicurezza" class="nav-link">Sicurezza</a>
+        <a href="#prezzi" class="nav-link">Prezzo</a>
+        <a href="#faq" class="nav-link">FAQ</a>
+        <button class="nav-cta" onclick="document.getElementById('prezzi').scrollIntoView({behavior:'smooth'});">
+          Prova ScalaCheck
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <main id="top" class="max-width hero">
+    <div class="hero-grid">
+      <div class="reveal">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          App per portalettere
+        </div>
+        <h1 class="hero-title">
+          Riconosci <span class="highlight">Scala</span> e <span class="highlight">Interno</span> in pochi secondi.
+        </h1>
+        <p class="hero-subtitle">
+          Fotografi l’etichetta, ScalaCheck legge il testo, trova Scala e Interno e salva il destinatario nel tuo archivio sicuro.
+          Meno errori, meno stress, più consegne riuscite.
+        </p>
+
+        <div class="hero-badges">
+          <div class="badge">
+            <span class="icon">📸</span>
+            <span>OCR avanzato con Google MLKit</span>
+          </div>
+          <div class="badge">
+            <span class="icon">🔐</span>
+            <span>Archivio locale cifrato</span>
+          </div>
+          <div class="badge">
+            <span class="icon">⚡</span>
+            <span>Ottimizzata per uso quotidiano</span>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button class="btn-primary" onclick="document.getElementById('prezzi').scrollIntoView({behavior:'smooth'})">
+            Scarica l’app
+            <span class="arrow">➜</span>
+          </button>
+          <button class="btn-ghost" onclick="document.getElementById('come-funziona').scrollIntoView({behavior:'smooth'})">
+            Guarda come funziona
+            <span>▶</span>
+          </button>
+        </div>
+        <p class="hero-note">
+          Funziona su Android e iOS. Pensata per portalettere, corrieri e operatori postali.
+        </p>
+      </div>
+
+      <!-- Phone mockup -->
+    <div class="hero-phone-wrapper reveal delay-2">
+      <img 
+        src="/assets/phone.png"
+        alt="ScalaCheck App Mockup"
+        class="phone-tilt"
+        style="
+          width: 380px;
+          max-width: 100%;
+          transform: rotate3d(1,-1,0,20deg);
+          filter: drop-shadow(0 28px 60px rgba(0,0,0,0.75));
+        "
+      />
+    </div>
+    </div> 
+  </main>
+
+  <!-- Come funziona -->
+  <section id="come-funziona">
+    <div class="max-width">
+      <div class="section-header reveal">
+        <div class="section-eyebrow">COME FUNZIONA</div>
+        <h2 class="section-title">Dal pacco alla scala in tre tocchi</h2>
+        <p class="section-subtitle">
+          ScalaCheck è pensata per il lavoro vero: guanti, fretta, decine di pacchi.
+          Il flusso è lineare, sempre uguale, ottimizzato per l’uso con una sola mano.
+        </p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card reveal delay-1">
+          <div class="step-icon">📸</div>
+          <h3 class="step-title">1. Scatta la foto</h3>
+          <p class="step-text">
+            Inquadra l’etichetta con il nome del destinatario e l’indirizzo. L’app mette a fuoco ciò che ti serve: niente campi inutili.
+          </p>
+          <div class="step-tag">camera o galleria</div>
+        </article>
+
+        <article class="step-card reveal delay-2">
+          <div class="step-icon">🧠</div>
+          <h3 class="step-title">2. OCR &amp; riconoscimento</h3>
+          <p class="step-text">
+            Google MLKit legge il testo, ScalaCheck estrae automaticamente Scala e Interno e li normalizza per evitare errori di OCR.
+          </p>
+          <div class="step-tag">ocr intelligente</div>
+        </article>
+
+        <article class="step-card reveal delay-3">
+          <div class="step-icon">💾</div>
+          <h3 class="step-title">3. Salva nell’archivio</h3>
+          <p class="step-text">
+            Confermi il risultato e il record entra nel tuo archivio cifrato. Le consegne successive allo stesso indirizzo diventano immediate.
+          </p>
+          <div class="step-tag">archivio locale cifrato</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Benefici -->
+  <section>
+    <div class="max-width">
+      <div class="benefits-grid">
+        <div class="benefits-list reveal">
+          <div class="section-eyebrow">PERCHÉ USARLA</div>
+          <h2 class="section-title" style="text-align:left;margin-bottom:12px;">
+            Meno giri a vuoto, più consegne chiuse
+          </h2>
+          <div class="benefit-item">
+            <div class="benefit-icon">⚡</div>
+            <div>
+              <div class="benefit-text-strong">Riduci i tempi al citofono</div>
+              <div class="benefit-text-sub">
+                Hai subito Scala e Interno corretti, senza dover rileggere ogni volta l’etichetta sbiadita o tagliata.
+              </div>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon">📂</div>
+            <div>
+              <div class="benefit-text-strong">Archivio personale delle consegne</div>
+              <div class="benefit-text-sub">
+                Tutti i destinatari rimangono nel tuo smartphone. Perfetto per condomini grandi o giri ripetitivi.
+              </div>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon">🧩</div>
+            <div>
+              <div class="benefit-text-strong">Pensata per portalettere</div>
+              <div class="benefit-text-sub">
+                Interfaccia semplice, testi grandi, colori ispirati a Poste Italiane. Niente funzioni superflue, solo ciò che serve in turno.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="benefit-card-highlight reveal delay-2">
+          <div class="section-eyebrow" style="text-align:left;">CARATTERISTICHE CHIAVE</div>
+          <p>
+            ScalaCheck è costruita su tecnologia moderna:
+          </p>
+          <ul class="pricing-list" style="margin-bottom:10px;">
+            <li class="pricing-list-item">
+              <span class="pricing-dot"></span>
+              <span>OCR Google MLKit per una lettura robusta degli indirizzi.</span>
+            </li>
+            <li class="pricing-list-item">
+              <span class="pricing-dot"></span>
+              <span>Database locale <strong>Isar</strong> super veloce e cifrato.</span>
+            </li>
+            <li class="pricing-list-item">
+              <span class="pricing-dot"></span>
+              <span>Backup cifrati AES con PIN a 6 cifre per non perdere il tuo archivio.</span>
+            </li>
+            <li class="pricing-list-item">
+              <span class="pricing-dot"></span>
+              <span>Login tramite Firebase / Google per gestire in futuro piani e dispositivi.</span>
+            </li>
+          </ul>
+          <div class="chip-row">
+            <span class="chip chip-primary">OCR etichette</span>
+            <span class="chip">Archivio cifrato</span>
+            <span class="chip">Backup &amp; restore</span>
+            <span class="chip">Flutter · Android &amp; iOS</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sicurezza -->
+  <section id="sicurezza">
+    <div class="max-width">
+      <div class="section-header reveal">
+        <div class="section-eyebrow">SICUREZZA &amp; PRIVACY</div>
+        <h2 class="section-title">I dati restano con te, non nel cloud</h2>
+        <p class="section-subtitle">
+          ScalaCheck segue il principio “local-first”: destinatari e indirizzi restano nel tuo dispositivo,
+          cifrati. I backup sono protetti da PIN e importabili solo da te.
+        </p>
+      </div>
+
+      <div class="security-grid">
+        <article class="security-card reveal delay-1">
+          <div class="security-chip">
+            <span>🔐</span>
+            <span>Cifratura locale</span>
+          </div>
+          <h3 class="security-title">Archivio Isar cifrato</h3>
+          <p>
+            Ogni record viene salvato in un database locale velocissimo, cifrato con chiavi gestite dal Secure Keystore del dispositivo.
+          </p>
+        </article>
+
+        <article class="security-card reveal delay-2">
+          <div class="security-chip">
+            <span>🧳</span>
+            <span>Backup protetti</span>
+          </div>
+          <h3 class="security-title">Backup ZIP con PIN</h3>
+          <p>
+            Puoi esportare l’archivio in un file ZIP cifrato AES, protetto da PIN a 6 cifre: perfetto per migrare su un nuovo telefono senza perdere nulla.
+          </p>
+        </article>
+
+        <article class="security-card reveal delay-3">
+          <div class="security-chip">
+            <span>⚖️</span>
+            <span>GDPR by design</span>
+          </div>
+          <h3 class="security-title">Pensata per il contesto postale</h3>
+          <p>
+            Nessuna sincronizzazione automatica nel cloud, nessuna condivisione con terzi: il controllo sui dati dei destinatari resta in mano all’operatore.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="prezzi">
+    <div class="max-width">
+      <div class="section-header reveal">
+        <div class="section-eyebrow">PREZZO SEMPLICE</div>
+        <h2 class="section-title">Un caffè al mese per il tuo giro</h2>
+        <p class="section-subtitle">
+          Nessuna complicazione: un solo piano chiaro pensato per portalettere e piccoli operatori.  
+          Paghi dallo Store, puoi annullare quando vuoi.
+        </p>
+      </div>
+
+      <div class="pricing-card reveal delay-1">
+        <div class="pricing-pill">
+          <span>⭐</span>
+          <span>Piano Pro per portalettere</span>
+        </div>
+        <div class="pricing-main">
+          <div class="pricing-amount">3&nbsp;€</div>
+          <div class="pricing-period">/ mese</div>
+        </div>
+        <div class="pricing-sub">
+          Fatturato direttamente da Google Play / App Store, IVA inclusa.
+        </div>
+
+        <div class="pricing-list">
+          <div class="pricing-list-item">
+            <span class="pricing-dot"></span>
+            <span>Scansioni illimitate di etichette con OCR.</span>
+          </div>
+          <div class="pricing-list-item">
+            <span class="pricing-dot"></span>
+            <span>Archivio completo dei destinatari sul tuo dispositivo.</span>
+          </div>
+          <div class="pricing-list-item">
+            <span class="pricing-dot"></span>
+            <span>Backup cifrato e ripristino guidato.</span>
+          </div>
+          <div class="pricing-list-item">
+            <span class="pricing-dot"></span>
+            <span>Accesso alle evoluzioni future dell’app.</span>
+          </div>
+        </div>
+
+        <div class="pricing-cta-row">
+          <button class="btn-primary" type="button">
+            Attiva da Google Play
+            <span class="arrow">➜</span>
+          </button>
+          <button class="btn-ghost" type="button">
+            Presto su App Store
+            <span>🍏</span>
+          </button>
+        </div>
+        <p class="pricing-note" style="margin-top:10px;">
+          Puoi annullare l’abbonamento in qualsiasi momento direttamente dal tuo account Google / Apple.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="max-width">
+      <div class="section-header reveal">
+        <div class="section-eyebrow">FAQ</div>
+        <h2 class="section-title">Domande frequenti</h2>
+        <p class="section-subtitle">
+          Qualche dubbio prima di provarla? Qui trovi le risposte più comuni.
+        </p>
+      </div>
+
+      <div class="faq-grid">
+        <div class="faq-item reveal delay-1">
+          <div class="faq-question">
+            <span>Serve internet per usare ScalaCheck?</span>
+            <span class="faq-icon">＋</span>
+          </div>
+          <div class="faq-answer">
+            L’OCR e l’archivio funzionano in locale: puoi usare l’app anche con connessione debole.
+            È richiesta rete solo per il login iniziale e la gestione dell’abbonamento tramite Store.
+          </div>
+        </div>
+
+        <div class="faq-item reveal delay-2">
+          <div class="faq-question">
+            <span>I dati dei destinatari vengono inviati nel cloud?</span>
+            <span class="faq-icon">＋</span>
+          </div>
+          <div class="faq-answer">
+            No: indirizzi, nomi e informazioni su Scala/Interno restano nel tuo dispositivo, in archivio cifrato.
+            I backup cifrati sono sempre sotto il tuo controllo.
+          </div>
+        </div>
+
+        <div class="faq-item reveal delay-3">
+          <div class="faq-question">
+            <span>Posso trasferire l’archivio su un nuovo telefono?</span>
+            <span class="faq-icon">＋</span>
+          </div>
+          <div class="faq-answer">
+            Sì. Puoi esportare un backup cifrato da un dispositivo e importarlo sul nuovo, usando lo stesso PIN.
+          </div>
+        </div>
+
+        <div class="faq-item reveal delay-4">
+          <div class="faq-question">
+            <span>È adatta anche a corrieri e piccoli vettori privati?</span>
+            <span class="faq-icon">＋</span>
+          </div>
+          <div class="faq-answer">
+            Certo. Chiunque consegni pacchi o posta in modo ricorrente negli stessi palazzi può trarre vantaggio
+            dall’avere Scala e Interno pronti in un archivio personale.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="max-width footer-inner">
+      <div>© 2025 ScalaCheck – Tutti i diritti riservati.</div>
+      <div class="footer-links">
+        <a href="#sicurezza" class="footer-link">Sicurezza e privacy</a>
+        <a href="#prezzi" class="footer-link">Prezzi</a>
+        <a href="#faq" class="footer-link">Supporto</a>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  // Scroll reveal con IntersectionObserver
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    {
+      threshold: 0.15
+    }
+  );
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // FAQ accordion
+  document.querySelectorAll('.faq-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const isOpen = item.classList.contains('open');
+      // chiudi le altre
+      document.querySelectorAll('.faq-item.open').forEach(openItem => {
+        if (openItem !== item) openItem.classList.remove('open');
+      });
+      if (!isOpen) {
+        item.classList.add('open');
+      } else {
+        item.classList.remove('open');
+      }
+    });
+  });
+</script>
+<script>
+  const img = document.querySelector('.phone-tilt');
+  const wrapper = document.querySelector('.hero-phone-wrapper');
+
+  wrapper.addEventListener('mousemove', (e) => {
+    const rect = wrapper.getBoundingClientRect();
+    const x = e.clientX - rect.left;  
+    const y = e.clientY - rect.top;
+
+    const rotateY = ((x / rect.width) - 0.5) * 16;  // inclinazione orizzontale
+    const rotateX = ((y / rect.height) - 0.5) * -16; // inclinazione verticale
+
+    img.style.transform = `
+      rotateX(${rotateX}deg)
+      rotateY(${rotateY}deg)
+      scale(1.03)
+    `;
+  });
+
+  wrapper.addEventListener('mouseleave', () => {
+    img.style.transform = `
+      rotate3d(1,-1,0,20deg)
+    `;
+  });
+</script>
+
+</body>
+</html>
